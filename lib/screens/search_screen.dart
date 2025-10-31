@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../Services/woo_service.dart';
-import '../models/models.dart';
 import 'product_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {

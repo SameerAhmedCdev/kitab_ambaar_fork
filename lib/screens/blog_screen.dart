@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../Services/woo_service.dart';
 import 'package:kitab_ambaar/models/models.dart';
-import "package:html/parser.dart" as html_parser;
+// import "package:html/parser.dart" as html_parser;
 
 import 'blog_details_screen.dart';
 

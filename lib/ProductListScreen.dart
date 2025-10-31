@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:kitab_ambaar/screens/product_detail_screen.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../Services/woo_service.dart';
 
