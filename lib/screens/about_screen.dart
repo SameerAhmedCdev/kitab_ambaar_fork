@@ -56,9 +56,9 @@ class AboutScreen extends StatelessWidget {
 
               _title("KitabAmbaar — About"),
               _desc(
-                "Kitab Ambaar is a project of Balochi Academy. This website offers a huge collection of Balochi books, monthly periodicals, dictionaries, research journals and literary publications.\n\n"
-                    "It is the first digital Balochi archive providing thousands of books for reading and research.\n\n"
-                    "The core purpose of this initiative is to create a vast digital text resource to support Balochi language research, education, and preservation.",
+                "Kitab Ambaar is a project of Balochi Academy. This website comprises a huge collection of Balochi Books, monthly prediocals magazines, Dictionaries, Literary and research journals published by different publishers, institutions. \n\n"
+                    "This website is first of its kind where thousand of Books are available for reading and reference material. \n\n"
+                    "The purpose of this website is to develop a large text data of Balochi Language and literature for research and educational objectives.",
               ),
 
               const SizedBox(height: 28),
@@ -97,25 +97,25 @@ class AboutScreen extends StatelessWidget {
                 image: "lib/assets/membersimages/habatan.png",
                 name: "Habitan Umer",
                 role: "Chairman — Balochi Academy",
-                description: "Coordinator of Balochi NLP Project — leading modernization efforts.",
+                description: "Habitan Umer has been with the Balochi Academy since 2007 as Publication Secretary and Vice Chairman, and he serves as Chairman, leading the Academy in its key ongoing mission.",
               ),
               _teamCard(
                 image: "lib/assets/membersimages/imran.png",
                 name: "Imran Ali",
                 role: "Developer & IT Consultant",
-                description: "Providing technological development and strategy.",
+                description: "Mr. Imran works with organizations to create modern solutions that improve services and help clients achieve better results through effective digital innovation.",
               ),
               _teamCard(
                 image: "lib/assets/membersimages/ifti.png",
                 name: "Iftikhar Zehri",
                 role: "Developer & IT Assistant",
-                description: "Contributing in digital library design and development.",
+                description: "Mr. Iftikhar supports the Balochi Academy's NLP for Balochi Language Project , helping develop tools and resources that advance Balochi language technology for future generations.",
               ),
               _teamCard(
                 image: "lib/assets/membersimages/muzamil.png",
                 name: "Muzamil Baloch",
                 role: "IT Officer — Balochi Academy",
-                description: "Supporting digital infrastructure and maintenance.",
+                description: "Muzamil Baloch is the IT Officer at the Balochi Academy, enhancing digital systems to connect Balochi heritage with technology for broader cultural access.",
               ),
 
               const SizedBox(height: 40),
