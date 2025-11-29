@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import '../Services/woo_service.dart';
 import 'package:kitab_ambaar/models/models.dart';
-import "package:html/parser.dart" as html_parser;
-
 import 'blog_details_screen.dart';
-
 
 class BlogScreen extends StatefulWidget {
   const BlogScreen({super.key});
@@ -23,127 +21,170 @@ class _BlogScreenState extends State<BlogScreen> {
     _blogsFuture = _service.fetchBlogs(perPage: 20);
   }
 
+  Future<void> _refresh() async {
+    setState(() {
+      _blogsFuture = _service.fetchBlogs(perPage: 20);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-
       appBar: AppBar(
-        title: Text(
+        title: const Text(
           'Blogs',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
         backgroundColor: Colors.teal.withOpacity(0.80),
         centerTitle: true,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(20),
-          ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
         ),
       ),
-
-      body: Container(decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white,
-            Colors.white,
-            Colors.teal.shade200,
-            Colors.teal.shade200,
-            Colors.white,
-          ],
-        ),),
+      body: SafeArea(
         child: FutureBuilder<List<Blog>>(
           future: _blogsFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return _buildShimmerList();
             }
 
             if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
-              return const Center(child: Text("No blogs found"));
+              return Center(
+                child: Text(
+                  "No blogs found",
+                  style: TextStyle(color: Colors.grey.shade600),
+                ),
+              );
             }
 
             final blogs = snapshot.data!;
 
-            return ListView.separated(
-              padding: const EdgeInsets.all(14),
-              separatorBuilder: (_, __) => const SizedBox(height: 14),
-              itemCount: blogs.length,
-              itemBuilder: (context, index) {
-                final blog = blogs[index];
-                return GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BlogDetailScreen(blog: blog),
-                      ),
-                    );
-                  },
-                  child: _buildBlogCard(blog),
-                );
-              },
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView.separated(
+                padding: const EdgeInsets.all(14),
+                physics: const ClampingScrollPhysics(),
+                separatorBuilder: (_, __) => const SizedBox(height: 14),
+                itemCount: blogs.length,
+                itemBuilder: (context, index) {
+                  final blog = blogs[index];
+
+                  final title = blog.title?.trim() ?? "Untitled";
+                  final excerpt = blog.excerpt?.replaceAll(RegExp(r'<[^>]*>'), '').trim() ?? "";
+
+                  final heroTag = "blog_${blog.id ?? index}"; // fallback if id null
+
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        PageRouteBuilder(
+                          transitionDuration: const Duration(milliseconds: 500),
+                          pageBuilder: (_, animation, __) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: BlogDetailScreen(blog: blog),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                    child: _buildBlogCard(blog, title, excerpt, heroTag),
+                  );
+                },
+              ),
             );
           },
         ),
       ),
     );
   }
-  Widget _buildBlogCard(Blog blog) {
+
+  /// Shimmer Placeholder
+  Widget _buildShimmerList() {
+    return ListView.separated(
+      padding: const EdgeInsets.all(14),
+      itemCount: 8,
+      separatorBuilder: (_, __) => const SizedBox(height: 14),
+      itemBuilder: (context, index) => Shimmer.fromColors(
+        baseColor: Colors.grey.shade300,
+        highlightColor: Colors.grey.shade100,
+        child: Container(
+          height: 120,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Blog Card
+  Widget _buildBlogCard(Blog blog, String title, String excerpt, String heroTag) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: Colors.teal.withOpacity(0.08),
+        color: Colors.white.withOpacity(0.93),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 8,
+            color: Colors.teal.withOpacity(0.25),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           )
         ],
       ),
       child: Row(
         children: [
-          // Thumbnail
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topRight: Radius.circular(14), // 👈 Swapped sides for RTL style
-              bottomRight: Radius.circular(14),
-            ),
-            child: blog.image != null
-                ? Image.network(
-              blog.image!,
-              width: 120,
-              height: 120,
-              fit: BoxFit.cover,
-            )
-                : Container(
-              width: 120,
-              height: 120,
-              color: Colors.grey.shade300,
-              child: const Icon(Icons.image, size: 40, color: Colors.white),
+          Hero(
+            tag: heroTag,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topRight: Radius.circular(14),
+                bottomRight: Radius.circular(14),
+              ),
+              child: SizedBox(
+                width: 120,
+                height: 120,
+                child: blog.image != null && blog.image!.isNotEmpty
+                    ? Image.network(
+                        blog.image!,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Shimmer.fromColors(
+                            baseColor: Colors.grey.shade300,
+                            highlightColor: Colors.grey.shade100,
+                            child: Container(color: Colors.grey),
+                          );
+                        },
+                        errorBuilder: (_, __, ___) => Container(
+                          color: Colors.grey.shade300,
+                          child: const Icon(Icons.image_not_supported),
+                        ),
+                      )
+                    : Container(
+                        color: Colors.grey.shade300,
+                        child: const Icon(Icons.image),
+                      ),
+              ),
             ),
           ),
-
-          // Blog Info
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end, // 👈 Right Alignment
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    blog.title,
+                    title,
                     textAlign: TextAlign.right,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontFamily: 'BalochiNastaliq', // ✅ Custom Font
+                      fontFamily: 'BalochiNastaliq',
                       fontSize: 20,
                       height: 1.6,
                       fontWeight: FontWeight.w600,
@@ -151,12 +192,12 @@ class _BlogScreenState extends State<BlogScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    blog.excerpt.replaceAll(RegExp(r'<[^>]*>'), ''),
-                    textAlign: TextAlign.right, // ✅ Right Align
+                    excerpt,
+                    textAlign: TextAlign.right,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'BalochiNastaliq', // ✅ Custom Font
+                      fontFamily: 'BalochiNastaliq',
                       fontSize: 17,
                       height: 1.5,
                       color: Colors.grey.shade700,
@@ -170,8 +211,4 @@ class _BlogScreenState extends State<BlogScreen> {
       ),
     );
   }
-
-
-
-
 }

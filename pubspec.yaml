@@ -34,7 +34,6 @@
     # The following adds the Cupertino Icons font to your application.
     # Use with the CupertinoIcons class for iOS style icons.
     cupertino_icons: ^1.0.8
-    flutter_pdfview: ^1.4.3
     device_info_plus: ^11.0.0
     path_provider: ^2.1.2
     http: ^1.2.2
@@ -43,11 +42,18 @@
     flutter_html: ^3.0.0
     flutter_launcher_icons: "^0.14.4"
     flutter_native_splash: ^2.4.7
+    shimmer: ^3.0.0
+    font_awesome_flutter: ^10.4.0
+    cached_network_image: ^3.2.3
+    flutter_pdfview: ^1.2.3   # or latest version
+    dio: ^5.9.0               # for download with progress
+    webview_flutter: ^4.13.0
+   
 
   flutter_launcher_icons:
       android: "launcher_icon"
       ios: true
-      image_path: "lib/assets/AppIcons/android/mipmap-xxxhdpi/kitab_ambaar_icons.png"
+      image_path: "assets/AppIcons/android/mipmap-xxxhdpi/kitab_ambaar_icons.png"
 
   dev_dependencies:
     flutter_test:
@@ -59,11 +65,10 @@
     # package. See that file for information about deactivating specific lint
     # rules and activating additional ones.
     flutter_lints: ^5.0.0
-    webview_flutter: ^4.7.0
     http: ^1.1.0
-    pdfx: ^2.6.0
     emailjs: ^4.0.0
     flutter_html: ^3.0.0-alpha.6
+    google_fonts: ^4.0.3
 
   # For information on the generic Dart part of this file, see the
   # following page: https://dart.dev/tools/pub/pubspec
@@ -78,12 +83,17 @@
 
     # To add assets to your application, add an assets section, like this:
     assets:
-      - lib/assets/images/1.png
-      - lib/assets/images/2.png
-      - lib/assets/images/whatsapp.png
-      - lib/assets/images/error.png
-      - lib/assets/images/aboutBanner.png
-      - lib/assets/membersimages/
+      - assets/images/1.png
+      - assets/images/2.png
+      - assets/images/whatsapp.png
+      # - assets/images/error.png
+      # - assets/images/facebook.png
+      # - assets/images/instagram.png
+      # - assets/images/website.png
+      # - assets/images/whatsapp.png
+      # - assets/images/x.png
+      - assets/images/aboutBanner.png
+      - assets/membersimages/
     # An image asset can refer to one or more resolution-specific "variants", see
     # https://flutter.dev/to/resolution-aware-images
 
@@ -98,7 +108,7 @@
     fonts:
       - family: BalochiNastaliq
         fonts:
-          - asset: lib/assets/Fonts/BalochiNastalik-8.ttf
+          - asset: assets/Fonts/BalochiNastalik-8.ttf
     # fonts:
     #   - family: Schyler
     #     fonts:

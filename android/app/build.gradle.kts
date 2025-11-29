@@ -7,6 +7,7 @@ plugins {
 
 android {
     namespace = "com.example.kitab_ambaar"
+    
     compileSdk = flutter.compileSdkVersion
 
     // ✅ Force the correct NDK version required by plugins (27.x)
