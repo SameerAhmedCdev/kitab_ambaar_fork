@@ -72,7 +72,7 @@ class _SplashScreenState extends State<SplashScreen>
             FadeTransition(
               opacity: _logoOpacity,
               child: Image.asset(
-                "lib/assets/images/1.png",
+                "assets/images/1.png",
                 width: 180,
               ),
             ),

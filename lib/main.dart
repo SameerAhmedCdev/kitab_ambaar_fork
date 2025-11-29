@@ -7,9 +7,10 @@ import 'screens/search_screen.dart';
 import 'screens/blog_screen.dart';
 import 'screens/about_screen.dart';
 
-void main() {
-  runApp(const MyApp());
+void main() async {
+  runApp(MyApp());
 }
+
 
 /// Root widget for the app
 class MyApp extends StatelessWidget {

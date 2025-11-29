@@ -24,12 +24,22 @@ class ProductCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: product.imageUrl != null && product.imageUrl!.isNotEmpty
-                  ? ClipRRect(
+              child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-                child: Image.network(product.imageUrl!, fit: BoxFit.cover),
-              )
-                  : const Icon(Icons.book, size: 50),
+                child: product.imageUrl != null && product.imageUrl!.isNotEmpty
+                    ? Image.network(
+                        product.imageUrl!,
+                        fit: BoxFit.fill,
+                        errorBuilder: (context, error, stack) =>
+                            const Icon(Icons.broken_image, size: 50, color: Colors.grey),
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2));
+                        },
+                      )
+                    : const Icon(Icons.book, size: 50, color: Colors.grey),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(4),

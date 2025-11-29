@@ -1,4 +1,3 @@
-// lib/screens/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:kitab_ambaar/screens/search_screen.dart';
 import '../Services/woo_service.dart';
@@ -14,7 +13,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final WooService _service = WooService();
-
   final Map<String, int> _categoryIds = {};
 
   Future<List<Product>>? _latestFuture;
@@ -38,10 +36,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _initHome() async {
     try {
       final cats = await _service.fetchCategories();
+
       for (var c in cats) {
-        if (c.slug != null) {
-          _categoryIds[c.slug] = c.id;
-        }
+        if (c.slug != null) _categoryIds[c.slug!] = c.id;
       }
 
       final allowedSlugs = [
@@ -51,24 +48,16 @@ class _HomeScreenState extends State<HomeScreen> {
         'periodicals',
         'dictionary',
       ];
-      _topCategories = cats.where((c) => allowedSlugs.contains(c.slug)).toList();
 
-      _latestFuture = _service.fetchProducts(perPage: 12);
-      _booksFuture = _categoryIds.containsKey('books')
-          ? _service.fetchProducts(categoryId: _categoryIds['books'], perPage: 12)
-          : Future.value([]);
-      _magazinesFuture = _categoryIds.containsKey('magazines-monthly')
-          ? _service.fetchProducts(categoryId: _categoryIds['magazines-monthly'], perPage: 12)
-          : Future.value([]);
-      _journalsFuture = _categoryIds.containsKey('journals-annual')
-          ? _service.fetchProducts(categoryId: _categoryIds['journals-annual'], perPage: 12)
-          : Future.value([]);
-      _periodicalsFuture = _categoryIds.containsKey('periodicals')
-          ? _service.fetchProducts(categoryId: _categoryIds['periodicals'], perPage: 12)
-          : Future.value([]);
-      _dictionariesFuture = _categoryIds.containsKey('dictionary')
-          ? _service.fetchProducts(categoryId: _categoryIds['dictionary'], perPage: 12)
-          : Future.value([]);
+      _topCategories =
+          cats.where((c) => c.slug != null && allowedSlugs.contains(c.slug)).toList();
+
+      _latestFuture = _safeFetchProducts();
+      _booksFuture = _fetchBySlug('books');
+      _magazinesFuture = _fetchBySlug('magazines-monthly');
+      _journalsFuture = _fetchBySlug('journals-annual');
+      _periodicalsFuture = _fetchBySlug('periodicals');
+      _dictionariesFuture = _fetchBySlug('dictionary');
 
       setState(() => _loading = false);
     } catch (e) {
@@ -79,60 +68,90 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _openArchiveById(int? categoryId, String title) {
-    if (categoryId == null) return;
+  Future<List<Product>> _safeFetchProducts({int? categoryId}) async {
+    try {
+      return await _service.fetchProducts(categoryId: categoryId, perPage: 12);
+    } catch (e) {
+      debugPrint('Error fetching products: $e');
+      return [];
+    }
+  }
+
+  Future<List<Product>> _fetchBySlug(String slug) async {
+    try {
+      if (_categoryIds.containsKey(slug)) {
+        return await _safeFetchProducts(categoryId: _categoryIds[slug]);
+      }
+    } catch (e) {
+      debugPrint('Error fetching slug $slug: $e');
+    }
+    return [];
+  }
+
+  void _openArchive(int? catId, String title) {
+    if (catId == null) return;
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ArchiveScreen(initialCategoryId: categoryId, initialTitle: title),
+        builder: (_) =>
+            ArchiveScreen(initialCategoryId: catId, initialTitle: title),
       ),
     );
   }
 
   Widget _sectionHeader(String title, int? catId) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(
-              child: Text(title,
-                  style: const TextStyle(
-                      fontSize: 21, fontWeight: FontWeight.w700))),
-          if (catId != null)
-            GestureDetector(
-              onTap: () => _openArchiveById(catId, title),
-              child: const Text("See all →",
-                  style:
-                  TextStyle(color: Colors.blue, fontWeight: FontWeight.w500)),
-            ),
-        ],
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+                child: Text(
+              title,
+              style: const TextStyle(
+                  fontSize: 21, fontWeight: FontWeight.bold, color: Color(0xFF004D40)),
+            )),
+            if (catId != null)
+              GestureDetector(
+                onTap: () => _openArchive(catId, title),
+                child: const Text(
+                  "See all →",
+                  style: TextStyle(color: Colors.teal, fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildHorizontalList(Future<List<Product>>? future, {double height = 230}) {
-    return SizedBox(
-      height: height,
-      child: FutureBuilder<List<Product>>(
-        future: future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || (snapshot.data?.isEmpty ?? true)) {
-            return const Center(child: Text('No items found'));
-          }
+  Widget _horizontalList(Future<List<Product>>? future) {
+    return SliverToBoxAdapter(
+      child: SizedBox(
+        height: 260,
+        child: future == null
+            ? const Center(child: CircularProgressIndicator())
+            : FutureBuilder<List<Product>>(
+                future: future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return const Center(child: Text('No products found'));
+                  }
 
-          final items = snapshot.data!;
-          return ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemBuilder: (context, index) =>
-                SizedBox(width: 150, child: ProductCard(product: items[index])),
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemCount: items.length,
-          );
-        },
+                  final items = snapshot.data!;
+                  return ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    itemBuilder: (_, i) =>
+                        SizedBox(width: 150, child: ProductCard(product: items[i])),
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemCount: items.length,
+                  );
+                },
+              ),
       ),
     );
   }
@@ -140,248 +159,134 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    if (_errorMsg.isNotEmpty) {
-      return Scaffold(
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              // ✅ Same styled header even on error
-              Container(
-                width: double.infinity,
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Colors.teal, Colors.teal],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Image.asset(
-                            'lib/assets/images/1.png',
-                            height: 80,
-                          ),
-                          Icon(Icons.error_outline, color: Colors.white, size: 32),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 120),
-
-              Image.asset(
-                'lib/assets/images/error.png',
-                height: 180,
-              ),
-
-              const SizedBox(height: 20),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  'Something went wrong...',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16, color: Colors.black87),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              ElevatedButton(
-                onPressed: () {
-                  setState(() {
-                    _loading = true;
-                    _errorMsg = '';
-                    _initHome();
-                  });
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal,
-                  minimumSize: const Size(140, 60), // ✅ fixed size
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16), // ✅ smoother corners
-                  ),
-                  elevation: 3, // ✅ premium soft shadow
-                ),
-                child: const Text(
-                  "Retry",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18, // ✅ better readability
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-
-
-              const SizedBox(height: 40),
-            ],
-          ),
-        ),
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      body:
-
-      Container(decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white,
-            Colors.white,
-            Colors.teal.shade200,
-            Colors.teal.shade200,
-            Colors.white,
-          ],
-        ),),
-        child: RefreshIndicator(
-          color: Colors.white,
-          backgroundColor: Colors.teal,
-          onRefresh: () async {
-            setState(() => _loading = true);
-            await _initHome(); // ✅ reload the data
-          },
-          child:
-
-        SingleChildScrollView(
+      body: RefreshIndicator(
+        color: Colors.white,
+        backgroundColor: Colors.teal,
+        onRefresh: () async {
+          setState(() {
+            _latestFuture = null;
+            _booksFuture = null;
+            _magazinesFuture = null;
+            _journalsFuture = null;
+            _periodicalsFuture = null;
+            _dictionariesFuture = null;
+            _loading = true;
+          });
+          await _initHome();
+        },
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // Premium Gradient Header
-            Container(
-              width: double.infinity,
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.teal.withOpacity(0.80), Colors.teal.withOpacity(0.80)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28)),
+          slivers: [
+            // Collapsing AppBar with Logo + Search
+            SliverAppBar(
+              backgroundColor: Colors.teal,
+              pinned: true,
+              expandedHeight: 220,
+              toolbarHeight: 100,
+              elevation: 8,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
               ),
-              child:
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                child: Column(
-                  children: [
-                    SizedBox(height: 10,),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [ Image.asset(
-                        'lib/assets/images/1.png', // your logo path
-                        height: 80,
-                      ),
-                        // Search Icon → Navigates to your Search Screen
-                        IconButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const SearchScreen(), // ✅ Use your existing Search class name
+              title: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Image.asset(
+                    'assets/images/1.png',
+                    height: 65,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.search, size: 28, color: Colors.white),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SearchScreen()),
+                    ),
+                  ),
+                ],
+              ),
+              flexibleSpace: LayoutBuilder(
+                builder: (context, constraints) {
+                  bool collapsed = constraints.maxHeight <= kToolbarHeight + 20;
+                  return FlexibleSpaceBar(
+                    background: Column(
+                      children: [
+                        const SizedBox(height: 120),
+                        if (!collapsed)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 10),
+                            child: Text(
+                              'As the first Balochi digital archive, Kitabambaar offers a vast collection of books, magazines, periodicals, and journals for readers and researchers.',
+                              textAlign: TextAlign.justify,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w400,
                               ),
-                            );
-                          },
-                          icon: const Icon(Icons.search, size: 30),
-                        ),
+                            ),
+                          ),
                       ],
                     ),
-                    SizedBox(height: 20,),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12.0),
-                      child: Text(
-                        'As the first Balochi digital archive, Kitabambaar offers a vast collection of books, magazines, periodicals, and journals for readers and researchers.',
-                        textAlign: TextAlign.justify,
-                        style: TextStyle(
-                          // height: 1.,
-                          color: Colors.black87,
-                          fontWeight: FontWeight.w400,
-                          letterSpacing: 0.2,
+                  );
+                },
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+            // Top categories
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 60,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: _topCategories.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => _openArchive(_topCategories[i].id, _topCategories[i].name),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.teal,
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      child: Center(
+                        child: Text(
+                          _topCategories[i].name,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
                         ),
                       ),
-                    )
-
-                  ],
-                )
-              ),
-
-            ),
-
-            const SizedBox(height: 12),
-
-            // Top Category Chips
-            SizedBox(
-              height: 60,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                itemCount: _topCategories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => GestureDetector(
-                  onTap: () => _openArchiveById(_topCategories[i].id, _topCategories[i].name),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.teal.withOpacity(0.80),
-                      borderRadius: BorderRadius.circular(26),
-                      boxShadow: [
-                        BoxShadow(
-                            color: Colors.black12.withOpacity(0.08),
-                            blurRadius: 6,
-                            offset: const Offset(0, 3))
-                      ],
                     ),
-                    child: Center(
-                        child: Text(_topCategories[i].name,
-                            style: const TextStyle(fontWeight: FontWeight.w500))),
                   ),
                 ),
               ),
             ),
 
+            const SliverToBoxAdapter(child: SizedBox(height: 23)),
             _sectionHeader('Latest Uploads', null),
-
-            _buildHorizontalList(_latestFuture, height: 260, ),
-
+            _horizontalList(_latestFuture),
+            const SliverToBoxAdapter(child: SizedBox(height: 23)),
             _sectionHeader('Books', _categoryIds['books']),
-            _buildHorizontalList(_booksFuture),
-
+            _horizontalList(_booksFuture),
+            const SliverToBoxAdapter(child: SizedBox(height: 23)),
             _sectionHeader('Magazines', _categoryIds['magazines-monthly']),
-            _buildHorizontalList(_magazinesFuture),
-
+            _horizontalList(_magazinesFuture),
+            const SliverToBoxAdapter(child: SizedBox(height: 23)),
             _sectionHeader('Dictionaries', _categoryIds['dictionary']),
-            _buildHorizontalList(_dictionariesFuture),
-
+            _horizontalList(_dictionariesFuture),
+            const SliverToBoxAdapter(child: SizedBox(height: 23)),
             _sectionHeader('Periodicals', _categoryIds['periodicals']),
-            _buildHorizontalList(_periodicalsFuture),
-
+            _horizontalList(_periodicalsFuture),
+            const SliverToBoxAdapter(child: SizedBox(height: 23)),
             _sectionHeader('Annual Journals', _categoryIds['journals-annual']),
-            _buildHorizontalList(_journalsFuture),
-
-            const SizedBox(height: 130),
-          ]),
-        ),),
+            _horizontalList(_journalsFuture),
+            const SliverToBoxAdapter(child: SizedBox(height: 130)),
+          ],
+        ),
       ),
     );
   }

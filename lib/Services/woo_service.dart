@@ -77,18 +77,23 @@ class WooService {
 
   // 🗂 Fetch product categories
   Future<List<Category>> fetchCategories() async {
-    final url = Uri.parse(
-      '$baseUrl/wc/v3/products/categories?consumer_key=$consumerKey&consumer_secret=$consumerSecret&per_page=100',
-    );
-    final res = await http.get(url);
+  final url = Uri.parse(
+    '$baseUrl/wc/v3/products/categories?consumer_key=$consumerKey&consumer_secret=$consumerSecret&per_page=100',
+  );
+  final res = await http.get(url);
 
-    if (res.statusCode == 200) {
-      final List<dynamic> list = json.decode(res.body);
-      return list.map((e) => Category.fromJson(e)).toList();
-    } else {
-      throw Exception('Failed to load categories (${res.statusCode})');
-    }
+  if (res.statusCode == 200) {
+    final List<dynamic> list = json.decode(res.body);
+
+    return list
+        .map((e) => Category.fromJson(e))
+        .where((c) => c.slug != "uncategorized") // removing uncatogorized catagory from the list!
+        .toList();
+  } else {
+    throw Exception('Failed to load categories (${res.statusCode})');
   }
+}
+
 
   // 📚 Fetch WooCommerce products
   Future<List<Product>> fetchProducts({

@@ -1,5 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_html/flutter_html.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:http/http.dart' as http;
 import '../Services/woo_service.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -11,58 +15,102 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  String? pdfUrl;
-  bool isLoadingPdf = false;
-  String? errorMessage;
+  late final PdfViewerController _pdfController;
 
-  final PdfViewerController _pdfController = PdfViewerController();
-  final GlobalKey<SfPdfViewerState> _pdfViewerKey = GlobalKey();
+  bool _loadingUrl = true;
+  bool _urlError = false;
+  String? _pdfUrl;
+  Uint8List? _pdfBytes;
 
-  bool _isFullscreen = false;
+  bool _expanded = false; // Controls fullscreen
+  int _currentPage = 1;
   int _totalPages = 0;
-  int _currentPage = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadPdfUrl();
+    _pdfController = PdfViewerController();
+    _fetchPdfUrl();
   }
 
-  Future<void> _loadPdfUrl() async {
-    if (widget.product.dearflipId == null) {
-      setState(() => errorMessage = "No DearFlip ID found for this product.");
-      return;
-    }
-
+  Future<void> _fetchPdfUrl() async {
     setState(() {
-      isLoadingPdf = true;
-      errorMessage = null;
+      _loadingUrl = true;
+      _urlError = false;
+      _pdfBytes = null;
     });
 
     try {
-      final url = await WooService().fetchDearFlipPdf(widget.product.dearflipId!);
+      // Fetch PDF URL
+      final url = await WooService()
+          .fetchDearFlipPdf(widget.product.dearflipId!)
+          .timeout(const Duration(minutes: 5), onTimeout: () => null);
+
+      if (!mounted) return;
+
       if (url == null || url.isEmpty) {
         setState(() {
-          errorMessage = "No PDF URL found.";
-          isLoadingPdf = false;
+          _urlError = true;
+          _loadingUrl = false;
         });
         return;
       }
 
       setState(() {
-        pdfUrl = url;
-        isLoadingPdf = false;
+        _pdfUrl = url;
       });
+
+      // Fetch PDF bytes safely
+      await _loadPdfBytes();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        errorMessage = "Failed to load PDF: $e";
-        isLoadingPdf = false;
+        _urlError = true;
+        _loadingUrl = false;
+      });
+    }
+  }
+
+  Future<void> _loadPdfBytes() async {
+    if (_pdfUrl == null) return;
+
+    try {
+      final response = await http
+          .get(Uri.parse(_pdfUrl!))
+          .timeout(const Duration(minutes: 5));
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        setState(() {
+          _pdfBytes = response.bodyBytes;
+          _loadingUrl = false;
+          _urlError = false;
+        });
+      } else {
+        setState(() {
+          _urlError = true;
+          _loadingUrl = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _urlError = true;
+        _loadingUrl = false;
       });
     }
   }
 
   @override
+  void dispose() {
+    _pdfController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
     final product = widget.product;
 
     return Scaffold(
@@ -70,226 +118,278 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       appBar: AppBar(
         title: Text(product.name),
         backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
-        elevation: 3,
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 🖼 Product Image with shadow
-            Center(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.teal.withOpacity(0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    )
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: product.imageUrl != null && product.imageUrl!.isNotEmpty
-                      ? Image.network(product.imageUrl!, height: 250, fit: BoxFit.cover)
-                      : const Icon(Icons.image_not_supported, size: 80, color: Colors.grey),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // 🏷 Name
-            Text(
-              product.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-
-            // 📦 Card style info block
-            Container(width: MediaQuery.sizeOf(context).width-20,
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: _fetchPdfUrl,
+            color: Colors.teal,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  )
-                ],
-              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Description', style: TextStyle(fontSize: 20, color: Colors.teal, fontWeight: FontWeight.bold, ),),
-                  SizedBox(height: 5,),
-                  if (product.shortDescription != null && product.shortDescription!.isNotEmpty)
-                    Text(
-                      _stripHtml(product.shortDescription!),
-                      style: const TextStyle(fontSize: 16, height: 1.4),
+                  // Product Image
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: CachedNetworkImage(
+                      imageUrl: product.imageUrl ?? '',
+                      height: 260,
+                      fit: BoxFit.cover,
+                      memCacheHeight: 900,
+                      memCacheWidth: 900,
+                      maxWidthDiskCache: 900,
+                      placeholder: (_, __) => _shimmer(260, w),
+                      errorWidget: (_, __, ___) => GestureDetector(
+                        onTap: () => setState(() {}),
+                        child: Container(
+                          height: 260,
+                          color: Colors.grey.shade300,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: const [
+                              Icon(Icons.refresh,
+                                  color: Colors.teal, size: 32),
+                              SizedBox(height: 6),
+                              Text(
+                                "Tap to retry",
+                                style: TextStyle(color: Colors.black54),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Product Name
+                  Text(
+                    product.name,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.teal),
+                  ),
                   const SizedBox(height: 12),
-                  if (product.description != null && product.description!.isNotEmpty)
-                    Text(
-                      _stripHtml(product.description!),
-                      style: const TextStyle(fontSize: 15, color: Colors.black54, height: 1.5),
+                  // Short Description
+                  Material(
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: product.shortDescription.isNotEmpty
+                          ? Html(data: product.shortDescription)
+                          : _shimmer(80, w * 0.95),
                     ),
+                  ),
+                  const SizedBox(height: 18),
+                  // PDF Preview Label
+                  Row(
+                    children: const [
+                      Text(
+                        "PDF Preview",
+                        style: TextStyle(
+                          color: Colors.teal,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // PDF Card Preview with visible expand button
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    height: 500, // increased height
+                    width: w,
+                    child: _loadingUrl
+                        ? _loadingCard()
+                        : _urlError
+                            ? _errorCard()
+                            : Stack(
+                                children: [
+                                  _pdfBytes != null
+                                      ? _buildPdfCard()
+                                      : _loadingCard(),
+                                  // Expand Button
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          setState(() => _expanded = true),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: Colors.teal,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(
+                                          Icons.fullscreen,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  // Page Counter
+                                  Positioned(
+                                    top: 8,
+                                    left: 8,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.teal,
+                                        borderRadius:
+                                            BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        "$_currentPage / $_totalPages",
+                                        style:
+                                            const TextStyle(color: Colors.white),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                  ),
+                  const SizedBox(height: 22),
                 ],
               ),
             ),
-            const SizedBox(height: 25),
-
-            const Text(
-              "Book Preview",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.teal),
+          ),
+          // Fullscreen PDF Overlay
+          if (_expanded && _pdfBytes != null)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black,
+                child: SafeArea(
+                  child: Stack(
+                    children: [
+                      SfPdfViewer.memory(
+                        _pdfBytes!,
+                        controller: _pdfController,
+                        enableDoubleTapZooming: true,
+                        enableTextSelection: true,
+                        onDocumentLoaded: (details) {
+                          setState(() {
+                            _totalPages = details.document.pages.count;
+                          });
+                        },
+                        onPageChanged: (d) {
+                          setState(() => _currentPage = d.newPageNumber);
+                        },
+                      ),
+                      // Close & Page Indicator
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _expanded = false),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.teal,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.close,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 12,
+                        left: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.teal,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            "$_currentPage / $_totalPages",
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
 
-            if (isLoadingPdf)
-              const Center(child: CircularProgressIndicator(color: Colors.teal))
-            else if (errorMessage != null)
-              Center(
-                child: Text(errorMessage!, style: const TextStyle(color: Colors.red)),
-              )
-            else if (pdfUrl != null)
-                _buildPdfViewer(context)
-              else
-                const Center(child: Text("No PDF available", style: TextStyle(color: Colors.grey))),
-          ],
+  Widget _buildPdfCard() {
+    return Card(
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: SfPdfViewer.memory(
+          _pdfBytes!,
+          controller: _pdfController,
+          enableDoubleTapZooming: true,
+          enableTextSelection: true,
+          canShowScrollHead: false,
+          canShowScrollStatus: false,
+          onDocumentLoaded: (details) {
+            setState(() {
+              _totalPages = details.document.pages.count;
+            });
+          },
+          onPageChanged: (d) {
+            setState(() => _currentPage = d.newPageNumber);
+          },
         ),
       ),
     );
   }
 
-  Widget _buildPdfViewer(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          height: 520,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.teal.shade100),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.teal.withOpacity(0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
+  Widget _loadingCard() => Card(
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        child: const Center(
+          child: CircularProgressIndicator(color: Colors.teal),
+        ),
+      );
+
+  Widget _errorCard() => Card(
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error, color: Colors.red, size: 32),
+              const SizedBox(height: 8),
+              const Text("Failed to load PDF"),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: _fetchPdfUrl, // Retry button
+                child: const Text("Retry"),
               )
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SfPdfViewer.network(
-              pdfUrl!,
-              key: _pdfViewerKey,
-              controller: _pdfController,
-              canShowScrollHead: true,
-              enableDoubleTapZooming: true,
-              onDocumentLoaded: (details) {
-                setState(() => _totalPages = details.document.pages.count);
-              },
-              onPageChanged: (details) {
-                setState(() => _currentPage = details.newPageNumber);
-              },
-            ),
-          ),
         ),
+      );
 
-        // fullscreen btn
-        Positioned(
-          top: 10,
-          right: 10,
-          child: CircleAvatar(
-            backgroundColor: Colors.teal,
-            child: IconButton(
-              icon: const Icon(Icons.fullscreen, color: Colors.white),
-              onPressed: _openFullscreen,
-            ),
-          ),
-        ),
-
-        if (_totalPages > 0)
-          Positioned(
-            bottom: 10,
-            right: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.5),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                "Page $_currentPage / $_totalPages",
-                style: const TextStyle(color: Colors.white, fontSize: 13),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  void _openFullscreen() {
-    setState(() => _isFullscreen = true);
-
-    showDialog(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (_) => Dialog(
-        insetPadding: EdgeInsets.zero,
-        backgroundColor: Colors.black,
-        child: Stack(
-          children: [
-            SafeArea(
-              child: SfPdfViewer.network(
-                pdfUrl!,
-                controller: _pdfController,
-                key: GlobalKey(),
-                canShowScrollHead: true,
-                enableTextSelection: true,
-                onDocumentLoaded: (details) {
-                  setState(() => _totalPages = details.document.pages.count);
-                },
-                onPageChanged: (details) {
-                  setState(() => _currentPage = details.newPageNumber);
-                },
-              ),
-            ),
-            Positioned(
-              top: 20,
-              right: 20,
-              child: IconButton(
-                icon: const Icon(Icons.fullscreen_exit, color: Colors.black, size: 30),
-                onPressed: () {
-                  Navigator.pop(context);
-                  setState(() => _isFullscreen = false);
-                },
-              ),
-            ),
-          ],
-        ),
+  Widget _shimmer(double h, double w) {
+    return Container(
+      height: h,
+      width: w,
+      decoration: BoxDecoration(
+        color: Colors.teal.shade100,
+        borderRadius: BorderRadius.circular(12),
       ),
     );
   }
-
-  String _stripHtml(String htmlText) {
-    // Remove <script>...</script> blocks
-    htmlText = htmlText.replaceAll(RegExp(r'<script[^>]*>.*?</script>', dotAll: true), '');
-
-    // Remove DearFlip JS variables
-    htmlText = htmlText.replaceAll(RegExp(r'window\.option_df_.*?;', dotAll: true), '');
-
-    // Remove any leftover braces or JS garbage
-    htmlText = htmlText.replaceAll(RegExp(r'\{.*?\}', dotAll: true), '');
-
-    // Remove remaining HTML tags
-    htmlText = htmlText.replaceAll(RegExp(r'<[^>]*>'), '');
-
-    return htmlText.trim();
-  }
-
 }

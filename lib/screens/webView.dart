@@ -1,22 +1,22 @@
-// lib/screens/webview_screen.dart
-import 'package:flutter/material.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+// // lib/screens/webview_screen.dart
+// import 'package:flutter/material.dart';
+// import 'package:webview_flutter/webview_flutter.dart';
 
-class WebViewScreen extends StatelessWidget {
-  final String url;
-  final String? title;
+// class WebViewScreen extends StatelessWidget {
+//   final String url;
+//   final String? title;
 
-  const WebViewScreen({super.key, required this.url, this.title});
+//   const WebViewScreen({super.key, required this.url, this.title});
 
-  @override
-  Widget build(BuildContext context) {
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadRequest(Uri.parse(url));
+//   @override
+//   Widget build(BuildContext context) {
+//     final controller = WebViewController()
+//       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+//       ..loadRequest(Uri.parse(url));
 
-    return Scaffold(
-      appBar: AppBar(title: Text(title ?? 'Open')),
-      body: WebViewWidget(controller: controller),
-    );
-  }
-}
+//     return Scaffold(
+//       appBar: AppBar(title: Text(title ?? 'Open')),
+//       body: WebViewWidget(controller: controller),
+//     );
+//   }
+// }
