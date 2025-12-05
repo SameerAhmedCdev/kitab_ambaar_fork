@@ -30,7 +30,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
   int _currentPage = 1;
   final int _perPage = 20;
 
-  bool _isLoading = false; 
+  bool _isLoading = false;
   bool _isInitialLoading = true;
   bool _hasMore = true;
   String? _errorMessage;
@@ -71,7 +71,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     });
 
     try {
-      final cats = await _service.fetchCategories() ?? [];
+      final cats = await _service.fetchCategories();
       if (!mounted) return;
       setState(() => _categories = cats);
 
@@ -109,7 +109,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
         categoryId: _currentCategoryId,
         perPage: _perPage,
         page: _currentPage,
-      ) ?? [];
+      );
 
       if (!mounted) return;
 
@@ -210,83 +210,88 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
       child: _isInitialLoading && _products.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null && _products.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_errorMessage!,
-                          style: const TextStyle(color: Colors.red)),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        onPressed: () async {
-                          setState(() {
-                            _isInitialLoading = true;
-                            _errorMessage = null;
-                            _products.clear();
-                            _currentPage = 1;
-                            _hasMore = true;
-                          });
-                          try {
-                            await _loadProducts(reset: true);
-                          } catch (_) {}
-                          if (!mounted) return;
-                          setState(() => _isInitialLoading = false);
-                        },
-                        child: const Text('Retry'),
-                      ),
-                    ],
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _errorMessage!,
+                    style: const TextStyle(color: Colors.red),
                   ),
-                )
-              : _products.isEmpty
-                  ? const Center(child: Text("No products found"))
-                  : RefreshIndicator(
-                      onRefresh: _onRefresh,
-                      child: LayoutBuilder(builder: (context, constraints) {
-                        final width = constraints.maxWidth;
-                        int crossAxisCount = 2;
-                        if (width >= 1200) crossAxisCount = 5;
-                        else if (width >= 900) crossAxisCount = 4;
-                        else if (width >= 650) crossAxisCount = 3;
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () async {
+                      setState(() {
+                        _isInitialLoading = true;
+                        _errorMessage = null;
+                        _products.clear();
+                        _currentPage = 1;
+                        _hasMore = true;
+                      });
+                      try {
+                        await _loadProducts(reset: true);
+                      } catch (_) {}
+                      if (!mounted) return;
+                      setState(() => _isInitialLoading = false);
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            )
+          : _products.isEmpty
+          ? const Center(child: Text("No products found"))
+          : RefreshIndicator(
+              onRefresh: _onRefresh,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  int crossAxisCount = 2;
+                  if (width >= 1200)
+                    crossAxisCount = 5;
+                  else if (width >= 900)
+                    crossAxisCount = 4;
+                  else if (width >= 650)
+                    crossAxisCount = 3;
 
-                        return GridView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.all(12),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: crossAxisCount,
-                            childAspectRatio: 0.68,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                          ),
-                          itemCount: _products.length + (_hasMore ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == _products.length) {
-                              return const Center(
-                                  child: CircularProgressIndicator());
-                            }
-
-                            final p = _products[index];
-
-                            return GestureDetector(
-                              onTap: (p.pdfUrl != null && p.pdfUrl!.isNotEmpty)
-                                  ? () {
-                                      try {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                ProductDetailScreen(product: p),
-                                          ),
-                                        );
-                                      } catch (_) {}
-                                    }
-                                  : null,
-                              child: ProductCard(product: p),
-                            );
-                          },
-                        );
-                      }),
+                  return GridView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(12),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      childAspectRatio: 0.68,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
                     ),
+                    itemCount: _products.length + (_hasMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == _products.length) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      final p = _products[index];
+
+                      return GestureDetector(
+                        onTap: (p.pdfUrl != null && p.pdfUrl!.isNotEmpty)
+                            ? () {
+                                try {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ProductDetailScreen(product: p),
+                                    ),
+                                  );
+                                } catch (_) {}
+                              }
+                            : null,
+                        child: ProductCard(product: p),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
     );
   }
 
@@ -298,7 +303,9 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
         title: Text(
           _currentTitle,
           style: const TextStyle(
-              fontWeight: FontWeight.bold, color: Colors.white),
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
         ),
         backgroundColor: Colors.teal.withOpacity(0.8),
         centerTitle: true,
@@ -307,12 +314,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
         ),
       ),
-      body: Column(
-        children: [
-          _buildCategoryBar(),
-          _buildBody(),
-        ],
-      ),
+      body: Column(children: [_buildCategoryBar(), _buildBody()]),
     );
   }
 }

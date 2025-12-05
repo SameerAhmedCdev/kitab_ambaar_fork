@@ -21,7 +21,7 @@ class _BlogScreenState extends State<BlogScreen> {
     _blogsFuture = _service.fetchBlogs(perPage: 20);
   }
 
-  Future<void> _refresh() async {
+  void _refresh() {
     setState(() {
       _blogsFuture = _service.fetchBlogs(perPage: 20);
     });
@@ -50,7 +50,9 @@ class _BlogScreenState extends State<BlogScreen> {
               return _buildShimmerList();
             }
 
-            if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
+            if (snapshot.hasError ||
+                !snapshot.hasData ||
+                snapshot.data!.isEmpty) {
               return Center(
                 child: Text(
                   "No blogs found",
@@ -62,7 +64,7 @@ class _BlogScreenState extends State<BlogScreen> {
             final blogs = snapshot.data!;
 
             return RefreshIndicator(
-              onRefresh: _refresh,
+              onRefresh: () async => _refresh(),
               child: ListView.separated(
                 padding: const EdgeInsets.all(14),
                 physics: const ClampingScrollPhysics(),
@@ -71,10 +73,18 @@ class _BlogScreenState extends State<BlogScreen> {
                 itemBuilder: (context, index) {
                   final blog = blogs[index];
 
-                  final title = blog.title?.trim() ?? "Untitled";
-                  final excerpt = blog.excerpt?.replaceAll(RegExp(r'<[^>]*>'), '').trim() ?? "";
+                  final title = blog.title.trim().isEmpty
+                      ? "Untitled"
+                      : blog.title.trim();
+                  final excerpt =
+                      blog.excerpt
+                          .replaceAll(RegExp(r'<[^>]*>'), '')
+                          .trim()
+                          .isEmpty
+                      ? ""
+                      : blog.excerpt.replaceAll(RegExp(r'<[^>]*>'), '').trim();
 
-                  final heroTag = "blog_${blog.id ?? index}"; // fallback if id null
+                  final heroTag = "blog_${blog.id}"; // fallback if id null
 
                   return GestureDetector(
                     onTap: () {
@@ -123,7 +133,12 @@ class _BlogScreenState extends State<BlogScreen> {
   }
 
   /// Blog Card
-  Widget _buildBlogCard(Blog blog, String title, String excerpt, String heroTag) {
+  Widget _buildBlogCard(
+    Blog blog,
+    String title,
+    String excerpt,
+    String heroTag,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.93),
@@ -133,7 +148,7 @@ class _BlogScreenState extends State<BlogScreen> {
             color: Colors.teal.withOpacity(0.25),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: Row(

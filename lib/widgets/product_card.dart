@@ -1,4 +1,6 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import '../Services/woo_service.dart';
 import '../screens/product_detail_screen.dart';
 
@@ -25,17 +27,24 @@ class ProductCard extends StatelessWidget {
           children: [
             Expanded(
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(10),
+                ),
                 child: product.imageUrl != null && product.imageUrl!.isNotEmpty
-                    ? Image.network(
-                        product.imageUrl!,
+                    ? CachedNetworkImage(
+                        imageUrl: product.imageUrl!,
                         fit: BoxFit.fill,
-                        errorBuilder: (context, error, stack) =>
-                            const Icon(Icons.broken_image, size: 50, color: Colors.grey),
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2));
+                        errorWidget: (context, error, stack) => const Icon(
+                          Icons.broken_image,
+                          size: 50,
+                          color: Colors.grey,
+                        ),
+                        placeholder: (_, __) {
+                          return Shimmer.fromColors(
+                            baseColor: Colors.tealAccent,
+                            highlightColor: Colors.teal,
+                            child: SizedBox.expand(),
+                          );
                         },
                       )
                     : const Icon(Icons.book, size: 50, color: Colors.grey),

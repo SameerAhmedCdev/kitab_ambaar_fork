@@ -11,16 +11,18 @@ class AboutScreen extends StatelessWidget {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
-        debugPrint('Could not launch $url');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Cannot open the link.')),
-        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Cannot open the link.')));
+        }
       }
     } catch (e) {
-      debugPrint('Error launching $url: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error opening the link.')),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening the link.')));
+      }
     }
   }
 
@@ -69,7 +71,8 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 28),
           _title("Balochi Academy — About"),
           const SizedBox(height: 12),
-          _infoCard(context,
+          _infoCard(
+            context,
             _desc(
               "The Balochi Academy, Quetta, founded in 1961, is one of the oldest registered literary and cultural organizations working for the development of the Balochi language, art, and culture.\n\n"
               "A non-political institution run by volunteer intellectuals — preserving literature, identity, and heritage while supporting research and collaboration.",
@@ -79,7 +82,8 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 28),
           _title("Balochi NLP Research Project"),
           const SizedBox(height: 12),
-          _infoCard(context,
+          _infoCard(
+            context,
             _desc(
               "This research initiative focuses on:\n\n"
               "• Balochi Text Corpus Development\n"
@@ -135,7 +139,7 @@ class AboutScreen extends StatelessWidget {
           ),
           Center(
             child: Text(
-              "Developed by Iftikhar Zehri",
+              "Developed by Iftikhar Zehri & Sameer Atta",
               style: TextStyle(color: Colors.grey.shade700),
             ),
           ),
@@ -146,13 +150,13 @@ class AboutScreen extends StatelessWidget {
   }
 
   Widget _title(String text) => Text(
-        text,
-        style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: Colors.teal.shade900,
-        ),
-      );
+    text,
+    style: TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.bold,
+      color: Colors.teal.shade900,
+    ),
+  );
 
   Widget _desc(String text) {
     return Text.rich(
@@ -179,7 +183,7 @@ class AboutScreen extends StatelessWidget {
             color: Colors.teal.withOpacity(0.2),
             blurRadius: 15,
             offset: const Offset(0, 6),
-          )
+          ),
         ],
       ),
       child: Column(
@@ -189,19 +193,36 @@ class AboutScreen extends StatelessWidget {
           if (contact) ...[
             const SizedBox(height: 12),
             _infoRow(context, Icons.location_on_rounded, "Adalat Road, Quetta"),
-            _infoRow(context, Icons.email_rounded, "balochiacademy@gmail.com",
-                url: "mailto:balochiacademy@gmail.com"),
-            _infoRow(context, Icons.phone_rounded, "+92 81 2829566",
-                url: "tel:+92812829566"),
-            _infoRow(context, Icons.language_rounded, "balochiacademy.org",
-                url: "https://balochiacademy.org"),
-          ]
+            _infoRow(
+              context,
+              Icons.email_rounded,
+              "balochiacademy@gmail.com",
+              url: "mailto:balochiacademy@gmail.com",
+            ),
+            _infoRow(
+              context,
+              Icons.phone_rounded,
+              "+92 81 2829566",
+              url: "tel:+92812829566",
+            ),
+            _infoRow(
+              context,
+              Icons.language_rounded,
+              "balochiacademy.org",
+              url: "https://balochiacademy.org",
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _infoRow(BuildContext context, IconData icon, String text, {String? url}) {
+  Widget _infoRow(
+    BuildContext context,
+    IconData icon,
+    String text, {
+    String? url,
+  }) {
     return InkWell(
       onTap: url != null ? () => _launchLink(context, url) : null,
       child: Padding(
@@ -239,7 +260,7 @@ class AboutScreen extends StatelessWidget {
             color: Colors.teal.withOpacity(0.2),
             blurRadius: 15,
             offset: const Offset(0, 6),
-          )
+          ),
         ],
       ),
       child: Row(
@@ -254,9 +275,13 @@ class AboutScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   role,
@@ -267,8 +292,10 @@ class AboutScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(description,
-                    style: const TextStyle(fontSize: 14, height: 1.4)),
+                Text(
+                  description,
+                  style: const TextStyle(fontSize: 14, height: 1.4),
+                ),
               ],
             ),
           ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:kitab_ambaar/screens/search_screen.dart';
 import '../Services/woo_service.dart';
@@ -25,7 +27,6 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Category> _topCategories = [];
 
   bool _loading = true;
-  String _errorMsg = '';
 
   @override
   void initState() {
@@ -38,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final cats = await _service.fetchCategories();
 
       for (var c in cats) {
-        if (c.slug != null) _categoryIds[c.slug!] = c.id;
+        _categoryIds[c.slug] = c.id;
       }
 
       final allowedSlugs = [
@@ -49,8 +50,9 @@ class _HomeScreenState extends State<HomeScreen> {
         'dictionary',
       ];
 
-      _topCategories =
-          cats.where((c) => c.slug != null && allowedSlugs.contains(c.slug)).toList();
+      _topCategories = cats
+          .where((c) => allowedSlugs.contains(c.slug))
+          .toList();
 
       _latestFuture = _safeFetchProducts();
       _booksFuture = _fetchBySlug('books');
@@ -59,12 +61,24 @@ class _HomeScreenState extends State<HomeScreen> {
       _periodicalsFuture = _fetchBySlug('periodicals');
       _dictionariesFuture = _fetchBySlug('dictionary');
 
-      setState(() => _loading = false);
-    } catch (e) {
-      setState(() {
-        _loading = false;
-        _errorMsg = e.toString();
-      });
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    } on SocketException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Check your internet connection')),
+        );
+      }
+    } catch (_) {
+      // Leave unwanted errors unhandled
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -106,17 +120,24 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           children: [
             Expanded(
-                child: Text(
-              title,
-              style: const TextStyle(
-                  fontSize: 21, fontWeight: FontWeight.bold, color: Color(0xFF004D40)),
-            )),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF004D40),
+                ),
+              ),
+            ),
             if (catId != null)
               GestureDetector(
                 onTap: () => _openArchive(catId, title),
                 child: const Text(
                   "See all →",
-                  style: TextStyle(color: Colors.teal, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: Colors.teal,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],
@@ -145,8 +166,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   return ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemBuilder: (_, i) =>
-                        SizedBox(width: 150, child: ProductCard(product: items[i])),
+                    itemBuilder: (_, i) => SizedBox(
+                      width: 150,
+                      child: ProductCard(product: items[i]),
+                    ),
                     separatorBuilder: (_, __) => const SizedBox(width: 12),
                     itemCount: items.length,
                   );
@@ -158,12 +181,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
     return Scaffold(
       body: RefreshIndicator(
         color: Colors.white,
@@ -191,17 +208,20 @@ class _HomeScreenState extends State<HomeScreen> {
               toolbarHeight: 100,
               elevation: 8,
               shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
               ),
               title: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Image.asset(
-                    'assets/images/1.png',
-                    height: 65,
-                  ),
+                  Image.asset('assets/images/1.png', height: 65),
                   IconButton(
-                    icon: const Icon(Icons.search, size: 28, color: Colors.white),
+                    icon: const Icon(
+                      Icons.search,
+                      size: 28,
+                      color: Colors.white,
+                    ),
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const SearchScreen()),
@@ -218,7 +238,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 120),
                         if (!collapsed)
                           const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 10),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16.0,
+                              vertical: 10,
+                            ),
                             child: Text(
                               'As the first Balochi digital archive, Kitabambaar offers a vast collection of books, magazines, periodicals, and journals for readers and researchers.',
                               textAlign: TextAlign.justify,
@@ -238,33 +261,43 @@ class _HomeScreenState extends State<HomeScreen> {
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
             // Top categories
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 60,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  itemCount: _topCategories.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => GestureDetector(
-                    onTap: () => _openArchive(_topCategories[i].id, _topCategories[i].name),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.teal,
-                        borderRadius: BorderRadius.circular(26),
+            if (!_loading)
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 60,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    itemCount: _topCategories.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => GestureDetector(
+                      onTap: () => _openArchive(
+                        _topCategories[i].id,
+                        _topCategories[i].name,
                       ),
-                      child: Center(
-                        child: Text(
-                          _topCategories[i].name,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.teal,
+                          borderRadius: BorderRadius.circular(26),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _topCategories[i].name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
 
             const SliverToBoxAdapter(child: SizedBox(height: 23)),
             _sectionHeader('Latest Uploads', null),

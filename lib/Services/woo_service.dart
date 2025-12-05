@@ -52,8 +52,9 @@ class Product {
 
     // 🔍 Extract DearFlip ID (e.g. window.option_df_6104)
     final flipIdMatch = RegExp(r'option_df_(\d+)').firstMatch(description);
-    final dearflipId =
-    flipIdMatch != null ? int.tryParse(flipIdMatch.group(1)!) : null;
+    final dearflipId = flipIdMatch != null
+        ? int.tryParse(flipIdMatch.group(1)!)
+        : null;
 
     return Product(
       id: json['id'],
@@ -74,26 +75,26 @@ class WooService {
   final String consumerKey = "ck_e1ed1b8d653979065ee8ae669dc8b5b6118105d4";
   final String consumerSecret = "cs_747fd753875a9c6d41b2a225ca9bd41d0f4a631d";
 
-
   // 🗂 Fetch product categories
   Future<List<Category>> fetchCategories() async {
-  final url = Uri.parse(
-    '$baseUrl/wc/v3/products/categories?consumer_key=$consumerKey&consumer_secret=$consumerSecret&per_page=100',
-  );
-  final res = await http.get(url);
+    final url = Uri.parse(
+      '$baseUrl/wc/v3/products/categories?consumer_key=$consumerKey&consumer_secret=$consumerSecret&per_page=100',
+    );
+    final res = await http.get(url);
 
-  if (res.statusCode == 200) {
-    final List<dynamic> list = json.decode(res.body);
+    if (res.statusCode == 200) {
+      final List<dynamic> list = json.decode(res.body);
 
-    return list
-        .map((e) => Category.fromJson(e))
-        .where((c) => c.slug != "uncategorized") // removing uncatogorized catagory from the list!
-        .toList();
-  } else {
-    throw Exception('Failed to load categories (${res.statusCode})');
+      return list
+          .map((e) => Category.fromJson(e))
+          .where(
+            (c) => c.slug != "uncategorized",
+          ) // removing uncatogorized catagory from the list!
+          .toList();
+    } else {
+      throw Exception('Failed to load categories (${res.statusCode})');
+    }
   }
-}
-
 
   // 📚 Fetch WooCommerce products
   Future<List<Product>> fetchProducts({
@@ -118,9 +119,10 @@ class WooService {
       throw Exception('Failed to load products (${res.statusCode})');
     }
   }
+
   Future<List<Blog>> fetchBlogs({int perPage = 10, int page = 1}) async {
     final url = Uri.parse(
-        "$baseUrl/wp/v2/posts?per_page=$perPage&page=$page&_embed"
+      "$baseUrl/wp/v2/posts?per_page=$perPage&page=$page&_embed",
     );
 
     final response = await http.get(url);
@@ -131,27 +133,29 @@ class WooService {
     } else {
       throw Exception("Failed to load blogs (${response.statusCode})");
     }
-  }Future<List<Product>> searchProducts(String query, {int perPage = 50}) async {
-    final url = Uri.parse("$baseUrl/wp-json/wc/v3/products").replace(queryParameters: {
-      "search": query,
-      "per_page": perPage.toString(),
-      "orderby": "relevance",
-      "order": "desc",
-      "consumer_key": consumerKey,
-      "consumer_secret": consumerSecret,
-    });
-
-    final response = await http.get(url);
-
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
-      return data.map<Product>((json) => Product.fromJson(json)).toList();
-    } else {
-      throw Exception("Failed to search products: ${response.body}");
-    }
   }
 
+  Future<List<Product>> searchProducts(String query, {int perPage = 50}) async {
+    try {
+      final url = Uri.parse("$baseUrl/wp-json/wc/v3/products").replace(
+        queryParameters: {
+          "search": query,
+          "per_page": perPage.toString(),
+          "orderby": "relevance",
+          "order": "desc",
+          "consumer_key": consumerKey,
+          "consumer_secret": consumerSecret,
+        },
+      );
 
+      final response = await http.get(url);
+
+      final List<dynamic> data = jsonDecode(response.body);
+      return data.map<Product>((json) => Product.fromJson(json)).toList();
+    } catch (_) {
+      rethrow;
+    }
+  }
 
   // 📄 Fetch PDF URL from DearFlip REST API
   Future<String?> fetchDearFlipPdf(int flipId) async {
@@ -160,9 +164,9 @@ class WooService {
 
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
+
       return data['pdf'];
     } else {
-      print('❌ Failed to fetch PDF for ID $flipId (${res.statusCode})');
       return null;
     }
   }

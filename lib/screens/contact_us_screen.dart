@@ -20,26 +20,36 @@ class _ContactScreenState extends State<ContactScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("⚠️ Could not open link"),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("⚠️ Could not open link"),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     }
   }
 
-  void _launchEmail(String email) => _safeLaunch(Uri(scheme: 'mailto', path: email));
-  void _launchPhone(String phone) => _safeLaunch(Uri(scheme: 'tel', path: phone));
-  void _launchWhatsApp(String phone) => _safeLaunch(Uri.parse("https://wa.me/$phone"));
+  void _launchEmail(String email) =>
+      _safeLaunch(Uri(scheme: 'mailto', path: email));
+  void _launchPhone(String phone) =>
+      _safeLaunch(Uri(scheme: 'tel', path: phone));
+  void _launchWhatsApp(String phone) =>
+      _safeLaunch(Uri.parse("https://wa.me/$phone"));
   void _launchURL(String url) => _safeLaunch(Uri.parse(url));
-  void _openMap(String query) => _safeLaunch(Uri.parse("https://www.google.com/maps/search/?api=1&query=$query"));
+  void _openMap(String query) => _safeLaunch(
+    Uri.parse("https://www.google.com/maps/search/?api=1&query=$query"),
+  );
 
   void _sendMessageLocally() {
     if (!_formKey.currentState!.validate()) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text("✅ Thank you! We will get back to you soon."),
+        content: Text(
+          "✅ Thank you! We will get back to you soon.",
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: Colors.teal,
       ),
     );
@@ -58,7 +68,7 @@ class _ContactScreenState extends State<ContactScreen> {
           'Contact Us',
           style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.teal.withOpacity(0.80),
+        backgroundColor: Colors.teal.withAlpha(205),
         centerTitle: true,
         elevation: 4,
         shape: const RoundedRectangleBorder(
@@ -93,7 +103,11 @@ class _ContactScreenState extends State<ContactScreen> {
         Text(
           "We’re listening!",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.teal),
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Colors.teal,
+          ),
         ),
         SizedBox(height: 6),
         Text(
@@ -108,10 +122,30 @@ class _ContactScreenState extends State<ContactScreen> {
     return _glassContainer(
       child: Column(
         children: [
-          _infoTile(Icons.email_rounded, "Primary Email", "kitabambaar@gmail.com", () => _launchEmail("kitabambaar@gmail.com")),
-          _infoTile(Icons.email_outlined, "Balochi Academy", "balochiacademy@gmail.com", () => _launchEmail("balochiacademy@gmail.com")),
-          _infoTile(Icons.phone, "Office", "+923368011150", () => _launchPhone("+923368011150")),
-          _infoTile(Icons.phone_forwarded_rounded, "Support", "+923378100873", () => _launchPhone("+923378100873")),
+          _infoTile(
+            Icons.email_rounded,
+            "Primary Email",
+            "kitabambaar@gmail.com",
+            () => _launchEmail("kitabambaar@gmail.com"),
+          ),
+          _infoTile(
+            Icons.email_outlined,
+            "Balochi Academy",
+            "balochiacademy@gmail.com",
+            () => _launchEmail("balochiacademy@gmail.com"),
+          ),
+          _infoTile(
+            Icons.phone,
+            "Office",
+            "+923368011150",
+            () => _launchPhone("+923368011150"),
+          ),
+          _infoTile(
+            Icons.phone_forwarded_rounded,
+            "Support",
+            "+923378100873",
+            () => _launchPhone("+923378100873"),
+          ),
           const SizedBox(height: 8),
           _whatsappButton(),
         ],
@@ -127,12 +161,18 @@ class _ContactScreenState extends State<ContactScreen> {
         icon: const FaIcon(FontAwesomeIcons.whatsapp, color: Colors.white),
         label: const Text(
           "Chat on WhatsApp",
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            color: Colors.white,
+          ),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.teal[600],
           padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           elevation: 4,
         ),
       ),
@@ -152,8 +192,20 @@ class _ContactScreenState extends State<ContactScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("Balochi Academy", style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                    Text("Adalat Road, Quetta, Balochistan", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                    Text(
+                      "Balochi Academy",
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      "Adalat Road, Quetta, Balochistan",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -165,7 +217,13 @@ class _ContactScreenState extends State<ContactScreen> {
             child: TextButton.icon(
               onPressed: () => _openMap("balochi+academy+quetta"),
               icon: const Icon(Icons.location_on_outlined, color: Colors.teal),
-              label: const Text("Open in Maps", style: TextStyle(color: Colors.teal, fontWeight: FontWeight.bold)),
+              label: const Text(
+                "Open in Maps",
+                style: TextStyle(
+                  color: Colors.teal,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ),
         ],
@@ -178,14 +236,26 @@ class _ContactScreenState extends State<ContactScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Follow us", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            "Follow us",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _socialIcon(FontAwesomeIcons.facebookF, "https://www.facebook.com/BalochiacademyQuetta/"),
-              _socialIcon(FontAwesomeIcons.xTwitter, "https://x.com/Balochi_Academy"),
-              _socialIcon(FontAwesomeIcons.youtube, "https://www.youtube.com/@balochiacademyqta"),
+              _socialIcon(
+                FontAwesomeIcons.facebookF,
+                "https://www.facebook.com/BalochiacademyQuetta/",
+              ),
+              _socialIcon(
+                FontAwesomeIcons.xTwitter,
+                "https://x.com/Balochi_Academy",
+              ),
+              _socialIcon(
+                FontAwesomeIcons.youtube,
+                "https://www.youtube.com/@balochiacademyqta",
+              ),
               _socialIcon(FontAwesomeIcons.globe, "https://kitabambaar.com"),
             ],
           ),
@@ -201,7 +271,7 @@ class _ContactScreenState extends State<ContactScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.teal.withOpacity(0.1),
+          color: Colors.teal.withAlpha(25),
           shape: BoxShape.circle,
         ),
         child: Icon(icon, size: 28, color: Colors.teal.shade700),
@@ -214,7 +284,10 @@ class _ContactScreenState extends State<ContactScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Send us a message", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            "Send us a message",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 12),
           Form(
             key: _formKey,
@@ -231,10 +304,19 @@ class _ContactScreenState extends State<ContactScreen> {
                     onPressed: _sendMessageLocally,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.teal.shade700,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                       elevation: 5,
                     ),
-                    child: const Text("Submit", style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
+                    child: const Text(
+                      "Submit",
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -251,15 +333,26 @@ class _ContactScreenState extends State<ContactScreen> {
       padding: const EdgeInsets.all(18),
       margin: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.9),
+        color: Colors.white.withAlpha(250),
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: Colors.teal.withOpacity(0.15), blurRadius: 12, offset: const Offset(0, 6))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.teal.withAlpha(40),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: child,
     );
   }
 
-  Widget _infoTile(IconData icon, String title, String value, VoidCallback onTap) {
+  Widget _infoTile(
+    IconData icon,
+    String title,
+    String value,
+    VoidCallback onTap,
+  ) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -270,7 +363,10 @@ class _ContactScreenState extends State<ContactScreen> {
             Icon(icon, size: 28, color: Colors.teal.shade700),
             const SizedBox(width: 14),
             Expanded(
-              child: Text("$title\n$value", style: const TextStyle(fontSize: 15)),
+              child: Text(
+                "$title\n$value",
+                style: const TextStyle(fontSize: 15),
+              ),
             ),
           ],
         ),
@@ -278,7 +374,12 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
-  Widget _inputField(String label, TextEditingController controller, {bool email = false, int maxLines = 1}) {
+  Widget _inputField(
+    String label,
+    TextEditingController controller, {
+    bool email = false,
+    int maxLines = 1,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextFormField(
@@ -292,7 +393,7 @@ class _ContactScreenState extends State<ContactScreen> {
         decoration: InputDecoration(
           labelText: label,
           filled: true,
-          fillColor: Colors.teal.withOpacity(0.06),
+          fillColor: Colors.teal.withAlpha(10),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,

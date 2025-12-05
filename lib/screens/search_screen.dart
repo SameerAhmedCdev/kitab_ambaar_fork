@@ -1,7 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import '../Services/woo_service.dart';
 import 'product_detail_screen.dart';
@@ -15,90 +14,65 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
+  final WooService _service = WooService();
+
   List<Product> _results = [];
   bool _loading = false;
   String? _errorMessage;
 
-  Timer? _debounce;
-
-  // WooCommerce API (do not display keys in UI)
-  final String _baseUrl = "https://kitabambaar.com/wp-json/wc/v3/products";
-  final String _consumerKey = "ck_e1ed1b8d653979065ee8ae669dc8b5b6118105d4"; // internal only
-  final String _consumerSecret = "cs_747fd753875a9c6d41b2a225ca9bd41d0f4a631d"; // internal only
-
   @override
   void dispose() {
     _controller.dispose();
-    _debounce?.cancel();
     super.dispose();
-  }
-
-  void _onSearchChanged(String query) {
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
-      search(query);
-    });
   }
 
   Future<void> search(String query) async {
     if (query.trim().isEmpty) {
-      setState(() {
-        _results = [];
-        _errorMessage = null;
-      });
-      return;
-    }
-
-    setState(() {
-      _loading = true;
-      _errorMessage = null;
-    });
-
-    final url = Uri.parse(_baseUrl).replace(queryParameters: {
-      "search": query,
-      "status": "publish",
-      "per_page": "50",
-      "consumer_key": _consumerKey,
-      "consumer_secret": _consumerSecret,
-    });
-
-    try {
-      final res = await http.get(url).timeout(const Duration(seconds: 10));
-
-      if (res.statusCode == 200) {
-        try {
-          final List data = jsonDecode(res.body);
-          final List<Product> products = [];
-
-          for (var e in data) {
-            try {
-              products.add(Product.fromJson(e));
-            } catch (_) {
-              // Skip invalid product entries
-            }
-          }
-
-          setState(() {
-            _results = products;
-            if (_results.isEmpty) _errorMessage = "No products found.";
-          });
-        } catch (_) {
-          setState(() {
-            _errorMessage = "Invalid response from server.";
-            _results = [];
-          });
-        }
-      } else {
+      if (mounted) {
         setState(() {
-          _errorMessage = "Error loading products. Status code: ${res.statusCode}";
+          _results = [];
+          _errorMessage = null;
         });
       }
-    } catch (_) {
+      return;
+    }
+    if (mounted) {
       setState(() {
-        _errorMessage = "Something went wrong. Please try again.";
+        _loading = true;
+        _errorMessage = null;
+        _results = [];
       });
+    }
+
+    try {
+      final List<Product> products = await _service.searchProducts(query);
+      if (mounted) {
+        setState(() {
+          _results = products;
+          if (_results.isEmpty) {
+            _errorMessage = "No books found. Try something else.";
+          }
+        });
+      }
+    } on SocketException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('You are offline!')));
+        _results = [];
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = "Something went wrong. Please try again.";
+          _results = [];
+        });
+      }
     } finally {
-      setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -110,7 +84,7 @@ class _SearchScreenState extends State<SearchScreen> {
           'Search',
           style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.teal.withOpacity(0.80),
+        backgroundColor: Colors.teal.withAlpha(205),
         centerTitle: true,
         elevation: 4,
         shape: const RoundedRectangleBorder(
@@ -128,7 +102,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               child: TextField(
                 controller: _controller,
-                onChanged: _onSearchChanged,
+                onSubmitted: search,
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   prefixIcon: Icon(Icons.search, color: Colors.teal),
@@ -157,15 +131,20 @@ class _SearchScreenState extends State<SearchScreen> {
 
           // Product list
           Expanded(
-            child: _results.isEmpty && !_loading
+            child: _results.isEmpty && !_loading && _errorMessage == null
                 ? const Center(child: Text("Search something to begin..."))
                 : ListView.builder(
                     itemCount: _results.length,
                     itemBuilder: (_, i) {
                       final p = _results[i];
                       return Card(
-                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         child: ListTile(
                           contentPadding: const EdgeInsets.all(8),
                           leading: ClipRRect(
@@ -180,28 +159,47 @@ class _SearchScreenState extends State<SearchScreen> {
                                       width: 60,
                                       height: 80,
                                       color: Colors.teal.shade100,
-                                      child: const Icon(Icons.menu_book, color: Colors.teal),
+                                      child: const Icon(
+                                        Icons.menu_book,
+                                        color: Colors.teal,
+                                      ),
                                     ),
-                                    errorWidget: (context, url, error) => Container(
-                                      width: 60,
-                                      height: 80,
-                                      color: Colors.teal.shade100,
-                                      child: const Icon(Icons.broken_image, color: Colors.teal),
-                                    ),
+                                    errorWidget: (context, url, error) =>
+                                        Container(
+                                          width: 60,
+                                          height: 80,
+                                          color: Colors.teal.shade100,
+                                          child: const Icon(
+                                            Icons.broken_image,
+                                            color: Colors.teal,
+                                          ),
+                                        ),
                                   )
                                 : Container(
                                     width: 60,
                                     height: 80,
                                     color: Colors.teal.shade100,
-                                    child: const Icon(Icons.menu_book, color: Colors.teal),
+                                    child: const Icon(
+                                      Icons.menu_book,
+                                      color: Colors.teal,
+                                    ),
                                   ),
                           ),
-                          title: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          trailing: const Icon(Icons.chevron_right, color: Colors.teal),
+                          title: Text(
+                            p.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right,
+                            color: Colors.teal,
+                          ),
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => ProductDetailScreen(product: p)),
+                              MaterialPageRoute(
+                                builder: (_) => ProductDetailScreen(product: p),
+                              ),
                             );
                           },
                         ),

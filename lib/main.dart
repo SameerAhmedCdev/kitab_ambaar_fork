@@ -8,9 +8,9 @@ import 'screens/blog_screen.dart';
 import 'screens/about_screen.dart';
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(MyApp());
 }
-
 
 /// Root widget for the app
 class MyApp extends StatelessWidget {
@@ -85,7 +85,6 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       extendBody: true,
       body: _tabs[_selectedIndex],
-
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.only(bottom: 12, left: 16, right: 16),
         child: ClipRRect(
@@ -106,7 +105,7 @@ class _MainScreenState extends State<MainScreen> {
                 ],
               ),
 
-              /// ✅ UI 
+              /// ✅ UI
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
@@ -143,11 +142,7 @@ class _MainScreenState extends State<MainScreen> {
         ),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 26,
-              color: active ? Colors.white : Colors.white70,
-            ),
+            Icon(icon, size: 26, color: active ? Colors.white : Colors.white70),
             if (active) ...[
               const SizedBox(width: 6),
               Text(
@@ -158,7 +153,7 @@ class _MainScreenState extends State<MainScreen> {
                   color: Colors.white,
                 ),
               ),
-            ]
+            ],
           ],
         ),
       ),
